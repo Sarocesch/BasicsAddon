@@ -15,6 +15,9 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Volume")
     public static double sirenVolume = 1.0;
 
+    @Config.Name("Fix Siren Volume")
+    public static boolean fixSirenVolume = true;
+
     @SubscribeEvent
     public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
         if (event.getModID().equals(BasicsAddon.ID)) {

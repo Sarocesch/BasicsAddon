@@ -9,6 +9,7 @@ import fr.dynamx.common.entities.BaseVehicleEntity;
 public class SirenSound implements IDynamXSound {
     private final BaseVehicleEntity<?> entity;
     private final BasicsAddonModule module;
+    private float lastVolume = -1;
 
     public SirenSound(BaseVehicleEntity<?> entity, BasicsAddonModule module) {
         this.entity = entity;
@@ -21,6 +22,14 @@ public class SirenSound implements IDynamXSound {
 
         if (entity.isDead || !module.isSirenOn()) {
             handler.stopSound(this);
+            return;
+        }
+        if (BasicsAddonConfig.fixSirenVolume) {
+            float v = getVolume();
+            if (v != lastVolume) {
+                lastVolume = v;
+                handler.setSoundVolume(this, v);
+            }
         }
     }
 
@@ -40,6 +49,8 @@ public class SirenSound implements IDynamXSound {
 
     @Override
     public float getVolume() {
+        if (BasicsAddonConfig.fixSirenVolume)
+            return (float) BasicsAddonConfig.sirenVolume;
         return (float) (BasicsAddonConfig.sirenVolume * 5.0);
     }
 
