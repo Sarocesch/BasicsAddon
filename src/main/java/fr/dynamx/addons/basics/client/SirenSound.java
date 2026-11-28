@@ -25,6 +25,7 @@ public class SirenSound implements IDynamXSound {
     private int histHead;
     private Entity lastListener;
     private float pitch = 1f;
+    private float sentPitch = 1f;
 
     public SirenSound(BaseVehicleEntity<?> entity, BasicsAddonModule module) {
         this.entity = entity;
@@ -55,10 +56,8 @@ public class SirenSound implements IDynamXSound {
         Entity listener = mc.getRenderViewEntity() != null ? mc.getRenderViewEntity() : mc.player;
         if (!BasicsAddonConfig.sirenDoppler || listener == null) {
             histCount = 0;
-            if (pitch != 1f) {
-                pitch = 1f;
-                handler.setPitch(this, 1f);
-            }
+            pitch = 1f;
+            applyPitch(handler);
             return;
         }
         if (listener != lastListener) {
@@ -106,11 +105,28 @@ public class SirenSound implements IDynamXSound {
                 target = pitch;
             }
         }
-        float next = pitch + MathHelper.clamp(target - pitch, -MAX_PITCH_STEP, MAX_PITCH_STEP);
-        if (next != pitch) {
-            pitch = next;
-            handler.setPitch(this, pitch);
+        pitch = pitch + MathHelper.clamp(target - pitch, -MAX_PITCH_STEP, MAX_PITCH_STEP);
+        applyPitch(handler);
+    }
+
+    private void applyPitch(DynamXSoundHandler handler) {
+        float out = (float) MathHelper.clamp(pitch * detune(), 0.5, 2.0);
+        if (out != sentPitch) {
+            sentPitch = out;
+            handler.setPitch(this, out);
         }
+    }
+
+    /** Fixed per-vehicle pitch offset from the network entity id: same on every client, no randomness. */
+    private float detune() {
+        if (!BasicsAddonConfig.sirenDetune)
+            return 1f;
+        int h = entity.getEntityId() * 0x9E3779B9;
+        h ^= h >>> 16;
+        h *= 0x85EBCA6B;
+        h ^= h >>> 13;
+        double u = ((h & 0xFFFF) / 32767.5) - 1.0;
+        return (float) (1.0 + u * 0.03 * BasicsAddonConfig.sirenDetuneStrength);
     }
 
     private static double distSq(double[] h, int i, double x, double y, double z) {
@@ -128,6 +144,7 @@ public class SirenSound implements IDynamXSound {
         histCount = 0;
         lastListener = null;
         pitch = 1f;
+        sentPitch = 1f;
     }
 
     @Override

@@ -25,6 +25,13 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Doppler Strength")
     public static double sirenDopplerStrength = 1.0;
 
+    @Config.Name("Siren Detune")
+    public static boolean sirenDetune = true;
+
+    @Config.RangeDouble(min = 0.0, max = 3.0)
+    @Config.Name("Siren Detune Strength")
+    public static double sirenDetuneStrength = 1.0;
+
     @SubscribeEvent
     public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
         if (event.getModID().equals(BasicsAddon.ID)) {
