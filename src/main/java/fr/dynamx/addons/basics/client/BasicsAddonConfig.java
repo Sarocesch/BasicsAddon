@@ -37,6 +37,10 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Detune Strength")
     public static double sirenDetuneStrength = 1.0;
 
+    @Config.Comment("Once a second check that each siren really plays and restart it if the sound system dropped it")
+    @Config.Name("Siren Restart")
+    public static boolean sirenRestart = true;
+
     @Config.Name("Siren Crowd Volume")
     public static boolean sirenCrowdVolume = true;
 

@@ -37,6 +37,8 @@ public class SirenSound implements IDynamXSound {
     private static final double CROWD_FALLOFF = 0.4;
     private static final float MAX_GAIN_STEP = 0.05f;
     private float crowdGain = 1f;
+    private int checkTicks;
+    private boolean restartLogged;
 
     public SirenSound(BaseVehicleEntity<?> entity, BasicsAddonModule module) {
         this.entity = entity;
@@ -51,6 +53,21 @@ public class SirenSound implements IDynamXSound {
             ACTIVE.remove(this);
             handler.stopSound(this);
             return;
+        }
+        // Siren Restart (1.0.22): DynamX keeps a siren in its playing list even when the sound system had no free
+        // channel for it (many engines around) - it then stays silent for good while an older siren keeps playing
+        // (Saro 28.11.: only the first car of a column was heard). Once a second: really playing? Else restart.
+        if (BasicsAddonConfig.sirenRestart && ++checkTicks % 20 == 0) {
+            paulscode.sound.SoundSystem ss = handler.getMcSoundSystem();
+            if (ss != null && !ss.playing(getSoundUniqueName())) {
+                if (!restartLogged) {
+                    restartLogged = true;
+                    org.apache.logging.log4j.LogManager.getLogger("BasicsAddon").info("[Siren] {} was not really playing - restarting", getSoundUniqueName());
+                }
+                ACTIVE.remove(this);
+                handler.stopSound(this);
+                return;
+            }
         }
         updateCrowd();
         if (BasicsAddonConfig.fixSirenVolume || BasicsAddonConfig.sirenCrowdVolume) {
@@ -190,6 +207,7 @@ public class SirenSound implements IDynamXSound {
         pitch = 1f;
         sentPitch = 1f;
         crowdGain = 1f;
+        checkTicks = 0;
         if (!ACTIVE.contains(this))
             ACTIVE.add(this);
     }
