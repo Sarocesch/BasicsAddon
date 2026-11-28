@@ -84,8 +84,10 @@ public class SirenSound implements IDynamXSound {
                 if (od < my || (od == my && o.entity.getEntityId() < entity.getEntityId()))
                     rank++;
             }
-            if (rank >= 2)
-                target = (float) Math.pow(CROWD_FALLOFF, rank - 1);
+            // Saro 28.11. (Dreh): two equally loud sirens overlapping sounded awful -> by default only the nearest is full
+            int full = Math.max(1, BasicsAddonConfig.sirenCrowdFull);
+            if (rank >= full)
+                target = (float) Math.pow(BasicsAddonConfig.sirenCrowdFalloff, rank - full + 1);
         }
         crowdGain += MathHelper.clamp(target - crowdGain, -MAX_GAIN_STEP, MAX_GAIN_STEP);
     }
@@ -166,8 +168,9 @@ public class SirenSound implements IDynamXSound {
         h ^= h >>> 16;
         h *= 0x85EBCA6B;
         h ^= h >>> 13;
-        int step = Integer.remainderUnsigned(h, 5) - 2;
-        return (float) (1.0 + step * 0.02 * BasicsAddonConfig.sirenDetuneStrength);
+        // 1.0.21: seven steps of 2.5 % (-7.5 .. +7.5 %); 2 % steps still sounded alike (Saro 28.11.)
+        int step = Integer.remainderUnsigned(h, 7) - 3;
+        return (float) (1.0 + step * 0.025 * BasicsAddonConfig.sirenDetuneStrength);
     }
 
     private static double distSq(double[] h, int i, double x, double y, double z) {

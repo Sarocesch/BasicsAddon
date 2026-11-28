@@ -40,6 +40,16 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Crowd Volume")
     public static boolean sirenCrowdVolume = true;
 
+    @Config.Comment("How many of the nearest sirens play at full volume (1.0.20 and older: 2)")
+    @Config.RangeInt(min = 1, max = 8)
+    @Config.Name("Siren Crowd Full")
+    public static int sirenCrowdFull = 1;
+
+    @Config.Comment("Volume factor for each further siren (0.4 in 1.0.20 and older)")
+    @Config.RangeDouble(min = 0.05, max = 1.0)
+    @Config.Name("Siren Crowd Falloff")
+    public static double sirenCrowdFalloff = 0.35;
+
     @SubscribeEvent
     public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
         if (event.getModID().equals(BasicsAddon.ID)) {
