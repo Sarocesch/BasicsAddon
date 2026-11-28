@@ -37,6 +37,11 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Detune Strength")
     public static double sirenDetuneStrength = 1.0;
 
+    @Config.Comment("Ticks the siren takes to die away after switching it off (0 = hard cut as before 1.0.23)")
+    @Config.RangeInt(min = 0, max = 60)
+    @Config.Name("Siren Fade Out Ticks")
+    public static int sirenFadeOutTicks = 16;
+
     @Config.Comment("Once a second check that each siren really plays and restart it if the sound system dropped it")
     @Config.Name("Siren Restart")
     public static boolean sirenRestart = true;

@@ -39,6 +39,9 @@ public class SirenSound implements IDynamXSound {
     private float crowdGain = 1f;
     private int checkTicks;
     private boolean restartLogged;
+    /** Fade-out after switching off: ticks left (-1 = not fading) and current volume factor. */
+    private int fadeLeft = -1;
+    private float fade = 1f;
 
     public SirenSound(BaseVehicleEntity<?> entity, BasicsAddonModule module) {
         this.entity = entity;
@@ -49,10 +52,29 @@ public class SirenSound implements IDynamXSound {
     public void update(DynamXSoundHandler handler) {
         handler.setPosition(this, (float) entity.posX, (float) entity.posY, (float) entity.posZ);
 
+        // Siren Fade Out (1.0.23, Saro 28.11.): switched off, the siren dies away over a short tail instead of a hard cut
+        if (!entity.isDead && !module.isSirenOn() && BasicsAddonConfig.sirenFadeOutTicks > 0) {
+            if (fadeLeft < 0) fadeLeft = BasicsAddonConfig.sirenFadeOutTicks;
+            if (fadeLeft > 0) {
+                fadeLeft--;
+                fade = fadeLeft / (float) BasicsAddonConfig.sirenFadeOutTicks;
+                handler.setSoundVolume(this, getVolume());
+                lastVolume = -1;
+                return;
+            }
+        }
         if (entity.isDead || !module.isSirenOn()) {
+            fadeLeft = -1;
+            fade = 1f;
             ACTIVE.remove(this);
             handler.stopSound(this);
             return;
+        }
+        if (fadeLeft >= 0) {
+            // switched on again during the tail
+            fadeLeft = -1;
+            fade = 1f;
+            lastVolume = -1;
         }
         // Siren Restart (1.0.22): DynamX keeps a siren in its playing list even when the sound system had no free
         // channel for it (many engines around) - it then stays silent for good while an older siren keeps playing
@@ -208,6 +230,8 @@ public class SirenSound implements IDynamXSound {
         sentPitch = 1f;
         crowdGain = 1f;
         checkTicks = 0;
+        fadeLeft = -1;
+        fade = 1f;
         if (!ACTIVE.contains(this))
             ACTIVE.add(this);
     }
@@ -221,8 +245,8 @@ public class SirenSound implements IDynamXSound {
     @Override
     public float getVolume() {
         if (BasicsAddonConfig.fixSirenVolume)
-            return (float) BasicsAddonConfig.sirenVolume * crowdGain;
-        return (float) (BasicsAddonConfig.sirenVolume * 5.0) * crowdGain;
+            return (float) BasicsAddonConfig.sirenVolume * crowdGain * fade;
+        return (float) (BasicsAddonConfig.sirenVolume * 5.0) * crowdGain * fade;
     }
 
     @Override
