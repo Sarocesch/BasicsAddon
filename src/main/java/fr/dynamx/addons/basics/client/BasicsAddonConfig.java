@@ -25,6 +25,11 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Doppler Strength")
     public static double sirenDopplerStrength = 1.0;
 
+    @Config.Comment("Share of the listener's own motion in the siren Doppler (1.0 = physical; cameras fly much faster than people walk)")
+    @Config.RangeDouble(min = 0.0, max = 1.0)
+    @Config.Name("Siren Doppler Listener")
+    public static double sirenDopplerListener = 0.35;
+
     @Config.Name("Siren Detune")
     public static boolean sirenDetune = true;
 

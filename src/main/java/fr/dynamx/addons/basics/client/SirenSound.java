@@ -135,7 +135,8 @@ public class SirenSound implements IDynamXSound {
                     double vs = ((entity.posX - srcHist[o]) * ux + (entity.posY - srcHist[o + 1]) * uy + (entity.posZ - srcHist[o + 2]) * uz) / dt;
                     double vl = -((listener.posX - lisHist[o]) * ux + (listener.posY - lisHist[o + 1]) * uy + (listener.posZ - lisHist[o + 2]) * uz) / dt;
                     vs = MathHelper.clamp(vs, -150, 150);
-                    vl = MathHelper.clamp(vl, -150, 150);
+                    // Camera and players fly far faster than people move: their own motion only partly (Saro 28.11.)
+                    vl = MathHelper.clamp(vl, -150, 150) * BasicsAddonConfig.sirenDopplerListener;
                     double raw = (SPEED_OF_SOUND + vl) / (SPEED_OF_SOUND - vs);
                     target = (float) MathHelper.clamp(1.0 + (raw - 1.0) * BasicsAddonConfig.sirenDopplerStrength, 0.5, 2.0);
                 } else {
