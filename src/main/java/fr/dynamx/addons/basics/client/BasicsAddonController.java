@@ -75,7 +75,7 @@ public class BasicsAddonController implements IVehicleController {
         if (module.isSirenOn() && module.hasSirenSound()) {
             if (!ClientProxy.SOUND_HANDLER.getPlayingSounds().contains(sirenSound)) {
                 ClientProxy.SOUND_HANDLER.playStreamingSound(Vector3fPool.get(entity.posX, entity.posY, entity.posZ), sirenSound);
-                ClientProxy.SOUND_HANDLER.setSoundDistance(sirenSound, 100);
+                ClientProxy.SOUND_HANDLER.setSoundDistance(sirenSound, 140);
             }
         }
     }
