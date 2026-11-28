@@ -9,6 +9,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
 public class SirenSound implements IDynamXSound {
     private final BaseVehicleEntity<?> entity;
     private final BasicsAddonModule module;
@@ -27,6 +31,13 @@ public class SirenSound implements IDynamXSound {
     private float pitch = 1f;
     private float sentPitch = 1f;
 
+    /** Sirens currently playing, for the crowd volume (nearest two full, each further one quieter). */
+    private static final List<SirenSound> ACTIVE = new ArrayList<>();
+    private static final double CROWD_RANGE_SQ = 140.0 * 140.0;
+    private static final double CROWD_FALLOFF = 0.4;
+    private static final float MAX_GAIN_STEP = 0.05f;
+    private float crowdGain = 1f;
+
     public SirenSound(BaseVehicleEntity<?> entity, BasicsAddonModule module) {
         this.entity = entity;
         this.module = module;
@@ -37,10 +48,12 @@ public class SirenSound implements IDynamXSound {
         handler.setPosition(this, (float) entity.posX, (float) entity.posY, (float) entity.posZ);
 
         if (entity.isDead || !module.isSirenOn()) {
+            ACTIVE.remove(this);
             handler.stopSound(this);
             return;
         }
-        if (BasicsAddonConfig.fixSirenVolume) {
+        updateCrowd();
+        if (BasicsAddonConfig.fixSirenVolume || BasicsAddonConfig.sirenCrowdVolume) {
             float v = getVolume();
             if (v != lastVolume) {
                 lastVolume = v;
@@ -48,6 +61,33 @@ public class SirenSound implements IDynamXSound {
             }
         }
         updateDoppler(handler);
+    }
+
+    private void updateCrowd() {
+        float target = 1f;
+        Minecraft mc = Minecraft.getMinecraft();
+        Entity listener = mc.getRenderViewEntity() != null ? mc.getRenderViewEntity() : mc.player;
+        if (BasicsAddonConfig.sirenCrowdVolume && listener != null) {
+            double my = entity.getDistanceSq(listener.posX, listener.posY, listener.posZ);
+            int rank = 0;
+            for (Iterator<SirenSound> it = ACTIVE.iterator(); it.hasNext(); ) {
+                SirenSound o = it.next();
+                if (o == this)
+                    continue;
+                if (o.entity.isDead || o.entity.world != entity.world) {
+                    it.remove();
+                    continue;
+                }
+                double od = o.entity.getDistanceSq(listener.posX, listener.posY, listener.posZ);
+                if (od > CROWD_RANGE_SQ)
+                    continue;
+                if (od < my || (od == my && o.entity.getEntityId() < entity.getEntityId()))
+                    rank++;
+            }
+            if (rank >= 2)
+                target = (float) Math.pow(CROWD_FALLOFF, rank - 1);
+        }
+        crowdGain += MathHelper.clamp(target - crowdGain, -MAX_GAIN_STEP, MAX_GAIN_STEP);
     }
 
     private void updateDoppler(DynamXSoundHandler handler) {
@@ -117,7 +157,7 @@ public class SirenSound implements IDynamXSound {
         }
     }
 
-    /** Fixed per-vehicle pitch offset from the network entity id: same on every client, no randomness. */
+    /** Fixed per-vehicle pitch step (-4/-2/0/+2/+4 %) from the network entity id: same on every client, no randomness. */
     private float detune() {
         if (!BasicsAddonConfig.sirenDetune)
             return 1f;
@@ -125,8 +165,8 @@ public class SirenSound implements IDynamXSound {
         h ^= h >>> 16;
         h *= 0x85EBCA6B;
         h ^= h >>> 13;
-        double u = ((h & 0xFFFF) / 32767.5) - 1.0;
-        return (float) (1.0 + u * 0.03 * BasicsAddonConfig.sirenDetuneStrength);
+        int step = Integer.remainderUnsigned(h, 5) - 2;
+        return (float) (1.0 + step * 0.02 * BasicsAddonConfig.sirenDetuneStrength);
     }
 
     private static double distSq(double[] h, int i, double x, double y, double z) {
@@ -145,18 +185,22 @@ public class SirenSound implements IDynamXSound {
         lastListener = null;
         pitch = 1f;
         sentPitch = 1f;
+        crowdGain = 1f;
+        if (!ACTIVE.contains(this))
+            ACTIVE.add(this);
     }
 
     @Override
     public boolean tryStop() {
+        ACTIVE.remove(this);
         return true;
     }
 
     @Override
     public float getVolume() {
         if (BasicsAddonConfig.fixSirenVolume)
-            return (float) BasicsAddonConfig.sirenVolume;
-        return (float) (BasicsAddonConfig.sirenVolume * 5.0);
+            return (float) BasicsAddonConfig.sirenVolume * crowdGain;
+        return (float) (BasicsAddonConfig.sirenVolume * 5.0) * crowdGain;
     }
 
     @Override

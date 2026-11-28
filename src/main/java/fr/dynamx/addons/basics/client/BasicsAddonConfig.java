@@ -32,6 +32,9 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Detune Strength")
     public static double sirenDetuneStrength = 1.0;
 
+    @Config.Name("Siren Crowd Volume")
+    public static boolean sirenCrowdVolume = true;
+
     @SubscribeEvent
     public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
         if (event.getModID().equals(BasicsAddon.ID)) {
