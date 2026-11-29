@@ -72,7 +72,7 @@ public class BasicsAddonController implements IVehicleController {
 
     @SideOnly(Side.CLIENT)
     public void updateSiren() {
-        if (module.isSirenOn() && module.hasSirenSound()) {
+        if (module.isSirenOn() && module.hasSirenSound() && (!BasicsAddonConfig.sirenDisconnectStop || sirenSound.isInCurrentWorld())) {
             if (!ClientProxy.SOUND_HANDLER.getPlayingSounds().contains(sirenSound)) {
                 ClientProxy.SOUND_HANDLER.playStreamingSound(Vector3fPool.get(entity.posX, entity.posY, entity.posZ), sirenSound);
                 ClientProxy.SOUND_HANDLER.setSoundDistance(sirenSound, 140);

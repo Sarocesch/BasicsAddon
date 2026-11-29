@@ -46,6 +46,10 @@ public class BasicsAddonConfig {
     @Config.Name("Siren Restart")
     public static boolean sirenRestart = true;
 
+    @Config.Comment("Stop every siren when the connection to the server is lost or the world is left, and never restart it there")
+    @Config.Name("Siren Disconnect Stop")
+    public static boolean sirenDisconnectStop = true;
+
     @Config.Name("Siren Crowd Volume")
     public static boolean sirenCrowdVolume = true;
 

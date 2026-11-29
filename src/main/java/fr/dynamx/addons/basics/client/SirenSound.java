@@ -50,6 +50,14 @@ public class SirenSound implements IDynamXSound {
 
     @Override
     public void update(DynamXSoundHandler handler) {
+        // Siren Disconnect Stop (1.0.24, Saro 29.11.): world gone or replaced (connection lost, kick, rejoin) -> stop for good
+        if (BasicsAddonConfig.sirenDisconnectStop && !isInCurrentWorld()) {
+            fadeLeft = -1;
+            fade = 1f;
+            ACTIVE.remove(this);
+            handler.stopSound(this);
+            return;
+        }
         handler.setPosition(this, (float) entity.posX, (float) entity.posY, (float) entity.posZ);
 
         // Siren Fade Out (1.0.23, Saro 28.11.): switched off, the siren dies away over a short tail instead of a hard cut
@@ -100,6 +108,15 @@ public class SirenSound implements IDynamXSound {
             }
         }
         updateDoppler(handler);
+    }
+
+    /** False once the client left the world of this vehicle or the connection to the server is closed. */
+    boolean isInCurrentWorld() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.world == null || mc.player == null || entity.world != mc.world)
+            return false;
+        net.minecraft.client.network.NetHandlerPlayClient con = mc.getConnection();
+        return con == null || con.getNetworkManager().isChannelOpen() || mc.isSingleplayer();
     }
 
     private void updateCrowd() {
